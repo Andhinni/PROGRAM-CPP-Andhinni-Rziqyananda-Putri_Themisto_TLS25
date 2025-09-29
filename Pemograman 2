@@ -1,0 +1,127 @@
+//Casetwo
+
+#include <bits/stdc++.h>
+using namespace std;
+
+bool isVowel(char c){ c = tolower(c); return c=='a'||c=='e'||c=='i'||c=='o'||c=='u'; }
+string rev(const string &s){ string r; r.reserve(s.size()); for(int i=(int)s.size()-1;i>=0;--i) r.push_back(s[i]); return r; }
+
+// mesin encrypt: hapus vokal -> balik konsonan -> sisip ascii(first char) (ascii disimpan sebagai int dulu)
+string encryptMachine(const string &w){
+    if(w.empty()) return "";
+    int asciiFirst = (unsigned char)w[0];               // simpan ASCII sebagai integer
+    string cons;
+    for(char c: w) if(!isVowel(c)) cons.push_back(c);
+    string r = rev(cons);
+    string a = to_string(asciiFirst);
+    int p = (r.size()+1)/2; // posisi sisip
+    return r.substr(0,p) + a + r.substr(p);
+}
+
+// ambil blok digit pertama dari cipher; kembalikan asciiValue dan remaining (cipher tanpa digit-block)
+bool extractDigits(const string &cipher, int &asciiVal, string &remaining){
+    int n=cipher.size(), i=0;
+    while(i<n && !isdigit((unsigned char)cipher[i])) ++i;
+    if(i==n) return false;
+    int j=i; while(j<n && isdigit((unsigned char)cipher[j])) ++j;
+    asciiVal = stoi(cipher.substr(i,j-i));
+    remaining = cipher.substr(0,i) + cipher.substr(j);
+    return true;
+}
+
+// generate candidates by inserting 0 atau 1 vokal per slot (slots = m gaps including trailing), verify by re-encrypt
+void genCandidates(const string &consonantSeq, char firstChar, const string &target, vector<string> &out){
+    static const char vowels[] = {'a','e','i','o','u'};
+    int m = consonantSeq.size();
+    if(m==0) return;
+    // Build base with first consonant as first char (but original first char should be firstChar)
+    // We'll create pattern: positions of consonants are fixed; we can only insert 0/1 vowel between them and optionally after last.
+    int slots = m; // between cons and trailing -> m slots
+    long long total = 1;
+    for(int i=0;i<slots;i++) total *= 6; // 0 = empty, 1..5 = vowels
+    const long long LIMIT = 2000000LL;
+    if(total > LIMIT) return; // safety
+    for(long long mask=0; mask<total; ++mask){
+        long long t = mask;
+        string cand;
+        // set first letter: use firstChar for first position to respect ascii info, but if consonantSeq[0] exists prefer it
+        cand.push_back(firstChar);
+        // if consonantSeq[0] differs from firstChar, we still keep firstChar because ascii told us first letter
+        // append remaining consonants with optional vowels
+        for(int pos=0; pos<m-1; ++pos){
+            int choice = t % 6; t /= 6;
+            if(choice>=1 && choice<=5) cand.push_back(vowels[choice-1]);
+            cand.push_back(consonantSeq[pos+1]);
+        }
+        // trailing slot
+        int choice = t % 6;
+        if(choice>=1 && choice<=5) cand.push_back(vowels[choice-1]);
+        // verify
+        if(encryptMachine(cand) == target) out.push_back(cand);
+    }
+}
+
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    cout << "Pilih mode (1=encrypt,2=decrypt_all,3=partial_from_all): ";
+    int mode; if(!(cin>>mode)) return 0;
+    if(mode==1){
+        cout << "Masukkan kata: ";
+        string s; cin >> ws; getline(cin,s);
+        cout << encryptMachine(s) << "\n";
+    } else if(mode==2 || mode==3){
+        cout << "Masukkan sandi: ";
+        string cipher; cin >> cipher;
+        int asciiVal; string rem;
+        if(!extractDigits(cipher, asciiVal, rem)){ cout<<"Tidak ada blok angka.\n"; return 0; }
+        char firstChar = (char)asciiVal;
+        string consSeq = rev(rem); // urutan konsonan asli
+        vector<string> cand;
+        genCandidates(consSeq, firstChar, cipher, cand);
+        sort(cand.begin(), cand.end());
+        cand.erase(unique(cand.begin(), cand.end()), cand.end());
+        if(mode==2){
+            if(cand.empty()) cout << "Tidak ditemukan kandidat.\n";
+            else { for(auto &w: cand) cout << w << "\n"; }
+        } else { // mode 3: partial
+            if(cand.empty()){ cout << "Tidak ditemukan kandidat.\n"; return 0; }
+            cout << "Masukkan posisi mulai(1-based) dan panjang: ";
+            int p,l; if(!(cin>>p>>l)) return 0;
+            for(auto &w: cand){
+                int st = max(0, p-1);
+                string out = (st < (int)w.size()) ? w.substr(st, min(l, (int)w.size()-st)) : string("");
+                cout << w << " -> " << out << "\n";
+            }
+        }
+    } else cout<<"Mode tidak dikenal\n";
+    return 0;
+}
+
+
+
+//Case Three
+#include <iostream>
+using namespace std;
+
+string warnaLampu(long long t){
+    const int hijau=20, kuning=3, merah=80;
+    const int total = hijau+kuning+merah; // 103
+    const int offset = 25; // supaya t=45 jatuh di kuning
+
+    int pos = (int)((t - offset) % total);
+    if(pos < 0) pos += total;
+
+    if(pos < hijau) return "Hijau";
+    else if(pos < hijau+kuning) return "Kuning";
+    else return "Merah";
+}
+
+int main(){
+    long long arr[] = {80,135,150,212};
+    for(long long t: arr){
+        cout << "Detik " << t << " -> " << warnaLampu(t) << "\n";
+    }
+}
+
+
